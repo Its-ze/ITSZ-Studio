@@ -48,3 +48,9 @@ npm run dist:linux
 ## GitHub Release Flow
 
 Use `scripts/save-github-token.ps1` to save a GitHub token encrypted under `.secrets/`, or set `GITHUB_TOKEN` in the current shell. Then run `scripts/create-public-github-repo.ps1`. It creates a public GitHub repo, pushes the project, and tries to enable GitHub Pages. Push a tag like `v0.1.0` to build installers and deploy the download site.
+
+## GPU processing
+
+Preview adjustments use Chromium CSS filters; the desktop runtime chooses its compositor and Canvas acceleration. Export denoise can use a WebGL2 shader on an available hardware renderer. The **Use GPU for export denoise** switch disables that path when unchecked. Missing WebGL2, software rendering, context loss, or images beyond GPU limits fall back to the existing CPU denoise. The camera import, photo analysis, JPEG encoding, and filesystem operations are not moved to the GPU. GPU denoise retains alpha and image borders; floating point differences may change a color channel by one byte compared with CPU output.
+
+Run `npm run test:gpu` for fallback checks. To verify hardware use and synthetic export parity on a desktop, run an unpackaged Electron 42.4.0 runtime with `tests/gpu-denoise-electron.cjs` as its application. An optional second argument points to a built `resources/app.asar` to test the packaged code. The test uses a temporary profile and generated pixels, reports the selected renderer, and checks copy/export output without client photos or GPU override flags.

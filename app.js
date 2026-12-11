@@ -101,7 +101,12 @@ const RECOGNITION_CACHE_LIMIT = 5000;
 const RECOGNITION_SAMPLE_SIZE = 72;
 const SAMPLE_CACHE_LIMIT = 96;
 
+function readGpuDenoisePreference() {
+  try { return localStorage.getItem("itszStudio.gpuDenoise") !== "off"; } catch { return true; }
+}
+
 const state = {
+  gpuDenoiseEnabled: readGpuDenoisePreference(),
   images: [],
   activeIndex: 0,
   editHistory: [],
@@ -269,6 +274,8 @@ function bindElements() {
     fadeValue: document.getElementById("fadeValue"),
     vignetteValue: document.getElementById("vignetteValue"),
     denoiseValue: document.getElementById("denoiseValue"),
+    gpuDenoiseToggle: document.getElementById("gpuDenoiseToggle"),
+    gpuDenoiseStatus: document.getElementById("gpuDenoiseStatus"),
     cropSizeValue: document.getElementById("cropSizeValue"),
     cropXValue: document.getElementById("cropXValue"),
     cropYValue: document.getElementById("cropYValue"),
@@ -357,6 +364,12 @@ function saveRecognitionCache() {
 }
 
 function bindEvents() {
+  els.gpuDenoiseToggle.checked = state.gpuDenoiseEnabled;
+  els.gpuDenoiseToggle.addEventListener("change", () => {
+    state.gpuDenoiseEnabled = els.gpuDenoiseToggle.checked;
+    try { localStorage.setItem("itszStudio.gpuDenoise", state.gpuDenoiseEnabled ? "on" : "off"); } catch {}
+    els.gpuDenoiseStatus.textContent = state.gpuDenoiseEnabled ? "Uses available hardware, with CPU fallback." : "CPU denoise selected.";
+  });
   els.openButton.addEventListener("click", () => els.fileInput.click());
   els.exportButton.addEventListener("click", saveEditedCopy);
   els.fileInput.addEventListener("change", (event) => importFiles(event.target.files));
@@ -3111,6 +3124,16 @@ function applyDenoiseToCanvas(ctx, width, height, amount) {
   const strength = clamp(amount / 100, 0, 1);
   const threshold = 18 + amount * 1.6;
   const imageData = ctx.getImageData(0, 0, width, height);
+  const gpuPixels = state.gpuDenoiseEnabled
+    ? window.itszGpuDenoise?.apply(imageData.data, width, height, amount)
+    : null;
+  if (gpuPixels) {
+    imageData.data.set(gpuPixels);
+    ctx.putImageData(imageData, 0, 0);
+    els.gpuDenoiseStatus.textContent = "GPU used for last denoise.";
+    return;
+  }
+  els.gpuDenoiseStatus.textContent = state.gpuDenoiseEnabled ? "CPU fallback used for last denoise." : "CPU used for last denoise.";
   const source = new Uint8ClampedArray(imageData.data);
   const target = imageData.data;
 

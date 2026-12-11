@@ -7,6 +7,7 @@
     <link rel="icon" href="./assets/icon.png" />
     <link rel="stylesheet" href="./styles.css" />
     <script src="https://unpkg.com/lucide@latest" defer></script>
+    <script src="./gpu-denoise.js" defer></script>
     <script src="./app.js" defer></script>
   </head>
   <body>
@@ -387,6 +388,11 @@
                   </span>
                   <input id="denoiseRange" type="range" min="0" max="100" value="0" data-edit-range="denoise" />
                 </label>
+                <label class="toggleRow">
+                  <input id="gpuDenoiseToggle" type="checkbox" checked />
+                  <span>Use GPU for export denoise</span>
+                </label>
+                <p class="libraryHint" id="gpuDenoiseStatus">Uses available hardware, with CPU fallback.</p>
               </div>
             </section>
 

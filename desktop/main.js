@@ -49,6 +49,8 @@ const WINDOWS_PORTABLE_COPY_FLAGS = "20";
 let mainWindow;
 let cameraPollTimer;
 let cameraScanInFlight = false;
+let cameraDiagnostic = "";
+let publishedCameraDiagnostic = "";
 let cameraDevices = new Map();
 let seenCameraIds = new Set();
 let ignoredCameraIds = new Set();
@@ -711,7 +713,7 @@ function runExecFile(command, args = [], options = {}) {
     }, (error, stdout, stderr) => {
       if (error) {
         const message = (stderr || stdout || error.message || `${command} failed`).trim();
-        reject(new Error(message));
+        reject(Object.assign(new Error(message), { code: error.code }));
         return;
       }
       resolve(stdout || "");
@@ -948,13 +950,18 @@ async function listLinuxGphotoCameras(options = {}) {
   const now = Date.now();
   const cacheMs = linuxGphotoCameraCache.devices.length ? LINUX_GPHOTO_CACHE_MS : LINUX_GPHOTO_EMPTY_CACHE_MS;
   if (!options.force && linuxGphotoCameraCache.scannedAt && now - linuxGphotoCameraCache.scannedAt < cacheMs) {
+    cameraDiagnostic = linuxGphotoCameraCache.diagnostic || "";
     return linuxGphotoCameraCache.devices.map(cloneCameraDevice);
   }
 
+  cameraDiagnostic = "";
   try {
     await runExecFile("gphoto2", ["--version"], { timeout: 5000 });
-  } catch {
-    linuxGphotoCameraCache = { scannedAt: Date.now(), devices: [] };
+  } catch (error) {
+    cameraDiagnostic = error.code === "ENOENT"
+      ? "Camera support is missing. Install gphoto2 using your software manager, then scan again."
+      : "Camera support could not start. Check the gphoto2 installation using your software manager, then scan again.";
+    linuxGphotoCameraCache = { scannedAt: Date.now(), devices: [], diagnostic: cameraDiagnostic };
     return [];
   }
 
@@ -966,6 +973,7 @@ async function listLinuxGphotoCameras(options = {}) {
       try {
         photoFiles = await listLinuxGphotoPhotoFiles(camera.port);
       } catch {
+        cameraDiagnostic = "A camera was detected, but Studio could not read its photos. Close other camera apps, unlock or reconnect the camera, then scan again.";
         photoFiles = [];
       }
       if (!photoFiles.length) continue;
@@ -984,10 +992,12 @@ async function listLinuxGphotoCameras(options = {}) {
     linuxGphotoCameraCache = {
       scannedAt: Date.now(),
       devices: devices.map(cloneCameraDevice),
+      diagnostic: cameraDiagnostic,
     };
     return devices;
   } catch {
-    linuxGphotoCameraCache = { scannedAt: Date.now(), devices: [] };
+    cameraDiagnostic = "Studio could not scan for cameras. Reconnect the camera, close other camera apps, then scan again.";
+    linuxGphotoCameraCache = { scannedAt: Date.now(), devices: [], diagnostic: cameraDiagnostic };
     return [];
   }
 }
@@ -1016,6 +1026,11 @@ async function scanCameraDevices(options = {}) {
     devices.push(...await listLinuxGphotoCameras({ force: Boolean(options.forcePortableScan) }));
   }
 
+  if (process.platform !== "linux" || devices.some((device) => device.kind === "gvfs")) cameraDiagnostic = "";
+  if (cameraDiagnostic !== publishedCameraDiagnostic) {
+    publishedCameraDiagnostic = cameraDiagnostic;
+    sendLibraryEvent("library:camera-scan-status", { diagnostic: cameraDiagnostic });
+  }
   cameraDevices = new Map(devices.map((device) => [device.id, device]));
   return devices;
 }
@@ -1424,6 +1439,7 @@ ipcMain.handle("library:get-info", () => {
     autoSortImports: Boolean(settings.autoSortImports),
     autoSortAsk: settings.autoSortAsk !== false,
     autoSortStatus: settings.autoSortImports ? "Approved" : "Off",
+    cameraDiagnostic,
     status: settings.homeFolder ? "Home ready" : "Set a home folder",
   };
 });
@@ -1511,7 +1527,7 @@ ipcMain.handle("library:set-auto-sort", (_event, options = {}) => {
 
 ipcMain.handle("library:scan-cameras", async () => {
   const devices = await scanCameraDevices({ forcePortableScan: true });
-  return devices.map(publicCameraDevice);
+  return { devices: devices.map(publicCameraDevice), diagnostic: cameraDiagnostic };
 });
 
 ipcMain.handle("library:ignore-camera", (_event, deviceId) => {

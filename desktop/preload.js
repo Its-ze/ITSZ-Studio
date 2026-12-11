@@ -30,6 +30,11 @@ contextBridge.exposeInMainWorld("itszLibrary", {
     deleteOriginals: Boolean(options?.deleteOriginals),
     autoSortApproved: Boolean(options?.autoSortApproved),
   }),
+  onCameraScanStatus: (callback) => {
+    const listener = (_event, status) => callback(status);
+    ipcRenderer.on("library:camera-scan-status", listener);
+    return () => ipcRenderer.removeListener("library:camera-scan-status", listener);
+  },
   onCameraDetected: (callback) => {
     const listener = (_event, camera) => callback(camera);
     ipcRenderer.on("library:camera-detected", listener);

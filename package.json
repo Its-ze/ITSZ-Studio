@@ -1,6 +1,6 @@
 {
   "name": "itsz-studio",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "ITSZ's Studio photo viewer and editor.",
   "main": "desktop/main.js",
   "author": {
@@ -15,7 +15,8 @@
     "photos:sort": "node scripts/photo-library-sort.mjs",
     "dist": "npm run make:icons && electron-builder",
     "dist:win": "npm run make:icons && electron-builder --win nsis portable",
-    "dist:linux": "npm run make:icons && electron-builder --linux AppImage deb rpm"
+    "dist:linux": "npm run make:icons && electron-builder --linux AppImage deb rpm",
+    "test:camera": "node --test tests/camera-import.cjs"
   },
   "dependencies": {
     "electron-updater": "^6.3.9"
@@ -76,6 +77,22 @@
         "deb",
         "rpm"
       ]
+    },
+    "rpm": {
+      "depends": [
+        "gtk3",
+        "libnotify",
+        "nss",
+        "libXScrnSaver",
+        "(libXtst or libXtst6)",
+        "xdg-utils",
+        "at-spi2-core",
+        "(libuuid or libuuid1)",
+        "gphoto2",
+        "gvfs-gphoto2",
+        "gvfs-fuse"
+      ]
     }
-  }
+  },
+  "homepage": "https://git.itsz.studio/itsz/itsz-studio"
 }

@@ -124,6 +124,7 @@ const state = {
     autoSortAsk: true,
     autoSortStatus: "Off",
     camera: null,
+    cameraDiagnostic: "",
     cameraStatus: "Desktop app only",
     importing: false,
   },
@@ -1548,7 +1549,7 @@ function renderLibraryState() {
       ? `Import ${count} from ${camera.name}${samples}`
       : `Set a home folder before importing ${count} from ${camera.name}.`;
   } else if (enabled) {
-    els.cameraPrompt.textContent = "Plug in a camera or SD card.";
+    els.cameraPrompt.textContent = info.cameraDiagnostic || "Plug in a camera or SD card.";
   } else {
     els.cameraPrompt.textContent = "Camera import runs in the desktop app.";
   }
@@ -1702,6 +1703,14 @@ async function initDesktopLibrary() {
     return;
   }
 
+  library.onCameraScanStatus(({ diagnostic }) => {
+    state.libraryInfo.cameraDiagnostic = diagnostic;
+    if (!state.libraryInfo.camera && !state.libraryInfo.importing) {
+      state.libraryInfo.cameraStatus = diagnostic ? "Camera needs attention" : "Waiting";
+    }
+    renderLibraryState();
+  });
+
   library.onCameraDetected((camera) => {
     state.libraryInfo = {
       ...state.libraryInfo,
@@ -1718,7 +1727,7 @@ async function initDesktopLibrary() {
       ...state.libraryInfo,
       ...info,
       enabled: true,
-      cameraStatus: "Waiting",
+      cameraStatus: info.cameraDiagnostic ? "Camera needs attention" : "Waiting",
     };
   } catch (error) {
     console.error(error);
@@ -1785,16 +1794,18 @@ async function scanForCameras() {
   state.libraryInfo.cameraStatus = "Scanning";
   renderLibraryState();
   try {
-    const cameras = await window.itszLibrary.scanCameras();
+    const { devices: cameras, diagnostic } = await window.itszLibrary.scanCameras();
     state.libraryInfo = {
       ...state.libraryInfo,
       camera: cameras[0] || null,
-      cameraStatus: cameras.length ? "Detected" : "No camera",
+      cameraDiagnostic: diagnostic,
+      cameraStatus: cameras.length ? "Detected" : diagnostic ? "Camera needs attention" : "No camera",
       status: cameras.length ? `Found ${formatCameraPhotoCount(cameras[0])}` : "No camera found",
     };
   } catch (error) {
     console.error(error);
     state.libraryInfo.cameraStatus = "Scan failed";
+    state.libraryInfo.cameraDiagnostic = "Studio could not scan for cameras. Reconnect the camera and scan again.";
   }
   renderLibraryState();
 }

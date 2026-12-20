@@ -1,0 +1,41 @@
+diff --git a/desktop/main.js b/desktop/main.js
+index c0750b6..9fa48fe 100644
+--- a/desktop/main.js
++++ b/desktop/main.js
+@@ -51,0 +52,2 @@ let cameraScanInFlight = false;
++let cameraDiagnostic = "";
++let publishedCameraDiagnostic = "";
+@@ -714 +716 @@ function runExecFile(command, args = [], options = {}) {
+-        reject(new Error(message));
++        reject(Object.assign(new Error(message), { code: error.code }));
+@@ -950,0 +953 @@ async function listLinuxGphotoCameras(options = {}) {
++    cameraDiagnostic = linuxGphotoCameraCache.diagnostic || "";
+@@ -953,0 +957 @@ async function listLinuxGphotoCameras(options = {}) {
++  cameraDiagnostic = "";
+@@ -956,2 +960,5 @@ async function listLinuxGphotoCameras(options = {}) {
+-  } catch {
+-    linuxGphotoCameraCache = { scannedAt: Date.now(), devices: [] };
++  } catch (error) {
++    cameraDiagnostic = error.code === "ENOENT"
++      ? "Camera support is missing. Install gphoto2 using your software manager, then scan again."
++      : "Camera support could not start. Check the gphoto2 installation using your software manager, then scan again.";
++    linuxGphotoCameraCache = { scannedAt: Date.now(), devices: [], diagnostic: cameraDiagnostic };
+@@ -968,0 +976 @@ async function listLinuxGphotoCameras(options = {}) {
++        cameraDiagnostic = "A camera was detected, but Studio could not read its photos. Close other camera apps, unlock or reconnect the camera, then scan again.";
+@@ -986,0 +995 @@ async function listLinuxGphotoCameras(options = {}) {
++      diagnostic: cameraDiagnostic,
+@@ -990 +999,2 @@ async function listLinuxGphotoCameras(options = {}) {
+-    linuxGphotoCameraCache = { scannedAt: Date.now(), devices: [] };
++    cameraDiagnostic = "Studio could not scan for cameras. Reconnect the camera, close other camera apps, then scan again.";
++    linuxGphotoCameraCache = { scannedAt: Date.now(), devices: [], diagnostic: cameraDiagnostic };
+@@ -1018,0 +1029,5 @@ async function scanCameraDevices(options = {}) {
++  if (process.platform !== "linux" || devices.some((device) => device.kind === "gvfs")) cameraDiagnostic = "";
++  if (cameraDiagnostic !== publishedCameraDiagnostic) {
++    publishedCameraDiagnostic = cameraDiagnostic;
++    sendLibraryEvent("library:camera-scan-status", { diagnostic: cameraDiagnostic });
++  }
+@@ -1426,0 +1442 @@ ipcMain.handle("library:get-info", () => {
++    cameraDiagnostic,
+@@ -1514 +1530 @@ ipcMain.handle("library:scan-cameras", async () => {
+-  return devices.map(publicCameraDevice);
++  return { devices: devices.map(publicCameraDevice), diagnostic: cameraDiagnostic };

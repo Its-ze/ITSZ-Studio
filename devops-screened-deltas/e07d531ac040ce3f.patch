@@ -1,0 +1,30 @@
+diff --git a/app.js b/app.js
+index 2bdb2f7..5432001 100644
+--- a/app.js
++++ b/app.js
+@@ -126,0 +127 @@ const state = {
++    cameraDiagnostic: "",
+@@ -1551 +1552 @@ function renderLibraryState() {
+-    els.cameraPrompt.textContent = "Plug in a camera or SD card.";
++    els.cameraPrompt.textContent = info.cameraDiagnostic || "Plug in a camera or SD card.";
+@@ -1704,0 +1706,8 @@ async function initDesktopLibrary() {
++  library.onCameraScanStatus(({ diagnostic }) => {
++    state.libraryInfo.cameraDiagnostic = diagnostic;
++    if (!state.libraryInfo.camera && !state.libraryInfo.importing) {
++      state.libraryInfo.cameraStatus = diagnostic ? "Camera needs attention" : "Waiting";
++    }
++    renderLibraryState();
++  });
++
+@@ -1721 +1730 @@ async function initDesktopLibrary() {
+-      cameraStatus: "Waiting",
++      cameraStatus: info.cameraDiagnostic ? "Camera needs attention" : "Waiting",
+@@ -1788 +1797 @@ async function scanForCameras() {
+-    const cameras = await window.itszLibrary.scanCameras();
++    const { devices: cameras, diagnostic } = await window.itszLibrary.scanCameras();
+@@ -1792 +1801,2 @@ async function scanForCameras() {
+-      cameraStatus: cameras.length ? "Detected" : "No camera",
++      cameraDiagnostic: diagnostic,
++      cameraStatus: cameras.length ? "Detected" : diagnostic ? "Camera needs attention" : "No camera",
+@@ -1797,0 +1808 @@ async function scanForCameras() {
++    state.libraryInfo.cameraDiagnostic = "Studio could not scan for cameras. Reconnect the camera and scan again.";

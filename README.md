@@ -29,7 +29,7 @@ Open `index.html` directly in a browser.
 
 The app starts with generated sample images. Opening your own photos replaces those samples.
 
-Home-folder and camera import features run in the packaged desktop app because they need local filesystem access. On Linux, the installer also pulls in GVFS/gphoto2 camera helpers when the package manager supports them.
+Home-folder and camera import features run in the packaged desktop app because they need local filesystem access. On Linux, the shell installer also pulls in GVFS/gphoto2 camera helpers when the package manager supports them. RPM packages require `gphoto2`, `gvfs-gphoto2`, and `gvfs-fuse` directly, including when installed without the shell installer. AppImage users need to install camera helpers separately. Camera scans report missing helpers or camera access failures in the camera panel.
 
 ## Desktop Build
 

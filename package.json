@@ -11,11 +11,12 @@
   "scripts": {
     "start": "electron .",
     "make:icons": "node scripts/generate-icons.mjs",
-    "validate": "node --check app.js && node --check desktop/main.js && node --check desktop/preload.js && node --check scripts/generate-icons.mjs && node --check scripts/prepare-pages.mjs && node --check scripts/verify-release-manifest.mjs && node --check scripts/photo-library-sort.mjs",
+    "validate": "node --check app.js && node --check gpu-denoise.js && node --check desktop/main.js && node --check desktop/preload.js && node --check scripts/generate-icons.mjs && node --check scripts/prepare-pages.mjs && node --check scripts/verify-release-manifest.mjs && node --check scripts/photo-library-sort.mjs",
     "photos:sort": "node scripts/photo-library-sort.mjs",
     "dist": "npm run make:icons && electron-builder",
     "dist:win": "npm run make:icons && electron-builder --win nsis portable",
-    "dist:linux": "npm run make:icons && electron-builder --linux AppImage deb rpm"
+    "dist:linux": "npm run make:icons && electron-builder --linux AppImage deb rpm",
+    "test:gpu": "node --test tests/gpu-denoise.cjs"
   },
   "dependencies": {
     "electron-updater": "^6.3.9"
@@ -37,6 +38,7 @@
     "files": [
       "index.html",
       "app.js",
+      "gpu-denoise.js",
       "styles.css",
       "desktop/**/*",
       "assets/**/*",

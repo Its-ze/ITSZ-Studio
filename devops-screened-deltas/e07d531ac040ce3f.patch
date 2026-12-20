@@ -1,0 +1,32 @@
+diff --git a/app.js b/app.js
+index 2bdb2f7..102acb6 100644
+--- a/app.js
++++ b/app.js
+@@ -103,0 +104,4 @@ const SAMPLE_CACHE_LIMIT = 96;
++function readGpuDenoisePreference() {
++  try { return localStorage.getItem("itszStudio.gpuDenoise") !== "off"; } catch { return true; }
++}
++
+@@ -104,0 +109 @@ const state = {
++  gpuDenoiseEnabled: readGpuDenoisePreference(),
+@@ -271,0 +277,2 @@ function bindElements() {
++    gpuDenoiseToggle: document.getElementById("gpuDenoiseToggle"),
++    gpuDenoiseStatus: document.getElementById("gpuDenoiseStatus"),
+@@ -359,0 +367,6 @@ function bindEvents() {
++  els.gpuDenoiseToggle.checked = state.gpuDenoiseEnabled;
++  els.gpuDenoiseToggle.addEventListener("change", () => {
++    state.gpuDenoiseEnabled = els.gpuDenoiseToggle.checked;
++    try { localStorage.setItem("itszStudio.gpuDenoise", state.gpuDenoiseEnabled ? "on" : "off"); } catch {}
++    els.gpuDenoiseStatus.textContent = state.gpuDenoiseEnabled ? "Uses available hardware, with CPU fallback." : "CPU denoise selected.";
++  });
+@@ -3113,0 +3127,10 @@ function applyDenoiseToCanvas(ctx, width, height, amount) {
++  const gpuPixels = state.gpuDenoiseEnabled
++    ? window.itszGpuDenoise?.apply(imageData.data, width, height, amount)
++    : null;
++  if (gpuPixels) {
++    imageData.data.set(gpuPixels);
++    ctx.putImageData(imageData, 0, 0);
++    els.gpuDenoiseStatus.textContent = "GPU used for last denoise.";
++    return;
++  }
++  els.gpuDenoiseStatus.textContent = state.gpuDenoiseEnabled ? "CPU fallback used for last denoise." : "CPU used for last denoise.";
